@@ -1,21 +1,29 @@
-# Goose with GMI Cloud
+# Half a second with Goose and GMI Cloud
 
-In Goose settings, add a custom OpenAI-compatible chat provider. Set API URL to https://api.gmi-serving.com/v1 and model to deepseek-ai/DeepSeek-V4-Flash-0731. Enter your GMI key in the credential field. A model request uses credits.
+I am a GMI Cloud Ambassador. This is an independent example.
 
-Create an empty project. Put only check.py there. In a new session ask: Create frames.py with a seconds(frames, fps) function returning elapsed seconds for positive fps. Do not change check.py. Review the change, then run python check.py locally. Expected output: 3 checks passed. The included frames.py is a reference solution. Keep it outside the exercise folder until after the test.
+Can a coding agent pick the right division operator for a video timeline? For 48 frames at 24 fps both operators give 2. A 12-frame shot distinguishes them.
 
-Tested locally against the reference solution. Goose tool use and provider connectivity remain unverified.
+| Frames | True division | Floor division |
+| --- | --- | --- |
+| 48 | 2 s | 2 s |
+| 0 | 0 s | 0 s |
+| 12 | 0.5 s | 0 s |
 
-https://goose-docs.ai/docs/getting-started/providers/
+## Reproduce the live run
 
-## Reproduce the local check
+Tested on Windows with Python 3.14 and Goose CLI 1.64.0. Use Python 3.10+ without optimization and a Python executable path without spaces. No pip dependencies.
 
-This independent exercise accompanies my GMI Cloud Ambassador tutorial. It does not establish a working Goose integration. To check the reference implementation without any API calls, run this from the repository root with Python 3.
+1. Install the [Goose CLI](https://goose-docs.ai/docs/getting-started/installation/) and make sure `goose --version` works from your terminal.
+2. In your local environment set GMI_API_KEY to a valid GMI Cloud key with access to DeepSeek V4 Flash 0731. Keep the key out of your prompt, scripts, recordings and commits.
+3. From this repository run `python -X utf8 run_goose.py`. The live request uses GMI credits. The model may give a different response on another run.
 
-```sh
-python check.py
-```
+The launcher uses Goose's OpenAI-compatible provider with host https://api.gmi-serving.com and path v1/chat/completions. The selected model is `deepseek-ai/DeepSeek-V4-Flash-0731`. No desktop provider is configured or modified. See [Goose providers](https://goose-docs.ai/docs/getting-started/providers/) and [GMI model details](https://docs.gmicloud.ai/model-quickstarts/text/deepseek-ai-deepseek-v4-flash-0731).
 
-At 24 fps the expected durations for 48, 0 and 12 frames are 2, 0 and 0.5 seconds. The last case catches accidental integer division. For an agent exercise, copy only check.py into a separate folder as described above.
+Goose runs without a saved session or user profile in a new temporary directory. The launcher copies the checks and the local MCP tool, leaving the reference solution behind. The model chooses one of two allowed expressions. The tool writes the function, runs the checks and reports the result. It cannot run arbitrary model-supplied code. The launcher verifies the file and reruns the original checks. Temporary files are discarded.
 
-[DeepSeek V4 Flash on GMI Cloud](https://docs.gmicloud.ai/model-quickstarts/text/deepseek-ai-deepseek-v4-flash-0731)
+[Live run transcript](run-2026-12-29.txt) from December 29, 2026. Whitespace normalized. The 6.94 seconds refer to this run only.
+
+## Offline checks
+
+Run `python check.py` for the bundled reference implementation. Run `python -m unittest -v test_tool` for an offline comparison of both operators. Neither makes a model call. The earlier desktop guide covered the settings only. This follow-up tests the CLI path.
