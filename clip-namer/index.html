@@ -1,0 +1,109 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cutroom • Clip names</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101112;color:#f8f6f1;font:17px "Segoe UI",sans-serif;--mint:#c4fa86;--muted:#a9acae}
+main{width:min(1270px,93%);margin:auto}header,.bar,footer,.row,.labels,.brand,.provider{display:flex;align-items:center}header,.bar,footer{justify-content:space-between}header{height:88px;border-bottom:1px solid #323337}.brand{gap:14px;font-size:26px;font-weight:650;letter-spacing:-.7px}.logo{width:37px;height:30px;background:repeating-linear-gradient(90deg,var(--mint) 0 9px,transparent 9px 14px);transform:skew(-20deg);margin:0 6px}.provider{gap:16px;font-weight:600}.provider span{color:var(--muted);font-weight:400}.provider b{color:var(--mint)}h1{font-size:46px;font-weight:600;letter-spacing:-1.6px;margin:0 0 3px}p{color:var(--muted);margin:0}.bar{height:141px}.row,.labels{display:grid;grid-template-columns:31% 35% 34%;padding:0 18px}.labels{height:43px;color:#b8babe;font-size:14px;font-weight:600;letter-spacing:1.55px;text-transform:uppercase}
+.row{height:133px;background:#1a1b1e;border:1px solid #303236;margin-bottom:8px;border-radius:16px}.row:focus-within{border-color:#779659}
+.src{display:flex;align-items:center;gap:18px;font:19px Consolas,monospace}.src span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:48%}
+video{width:164px;aspect-ratio:16/9;object-fit:cover;border-radius:9px;cursor:pointer;background:#080808}
+input,button{font:inherit;color:inherit}input{background:#121315;border:1px solid #414348;padding:14px 15px;border-radius:9px;width:94%;font-size:19px;outline:none}
+input:focus{border-color:var(--mint);box-shadow:0 0 0 3px #c4fa8614}input::placeholder{color:#898d91}input[readonly]{border:0;background:none;color:#797e82}
+.new{color:var(--mint);font-family:Consolas,monospace;width:100%}button{border:none;background:var(--mint);color:#141912;font-weight:650;font-size:19px;padding:15px 26px;border-radius:30px;cursor:pointer}button:hover{filter:brightness(.93)}button:disabled{opacity:.5;cursor:default}#add{background:#242529;color:white;border:1px solid #45474b;font-size:17px;padding:12px 22px}
+#drop{height:413px;border:2px dashed #46494d;border-radius:18px;display:grid;place-content:center;text-align:center;background:#17181b;cursor:pointer}#drop b{font-size:31px;letter-spacing:-.6px}#drop em{color:var(--mint);font-size:52px;font-style:normal}#drop p{margin:12px}.drag #drop{border-color:var(--mint)}
+footer{height:92px;gap:18px}#state{color:#c6c8c9;flex:1}#filter{width:257px;font-size:17px}small{display:block;color:#9da1a6}#notice{font-size:14px;margin-top:3px;color:#aaafb4}
+[hidden]{display:none!important}
+@media(max-width:980px){.row{grid-template-columns:1fr;gap:10px;height:auto;padding:16px}.labels,.provider span{display:none}.bar,footer{flex-wrap:wrap;height:auto;padding:20px 0;gap:12px}h1{font-size:32px}input{width:100%}.provider{font-size:14px}video{width:135px}.src span{max-width:52%}}
+
+@media(min-width:981px){
+#list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#list:has(.row[hidden]){display:flex;justify-content:center}
+#list:has(.row[hidden]) .row{width:32.4%}
+.row{display:flex;flex-direction:column;align-items:stretch;gap:11px;height:auto;padding:13px;border-radius:20px;margin:0}
+.src{flex-direction:column;align-items:start;gap:13px}
+.src span{max-width:100%;margin-left:5px;font:600 19px Consolas;color:#e5e6e9}
+video{width:100%;aspect-ratio:16/9;border-radius:12px}
+.labels{display:none!important}.bar{height:123px}header{height:82px}
+.row input{width:100%;font-size:18px;padding:13px 11px}
+.row .new{font-size:18px}
+.row .new:read-only{color:#7b8087;background:#1a1b1e}
+footer{height:105px}h1{font-size:41px;margin:0}
+}
+</style>
+<main><header><div class="brand"><i class="logo"></i>Cutroom</div><div class="provider">Goose CLI <span>×</span> <b>GMI Cloud</b><span>DeepSeek V4 Flash</span></div></header>
+<div class="bar"><div><h1>Clip names</h1><p id="lead">Give each shot a short, searchable name.</p></div><button id="add">+　Choose clips</button></div>
+<input type="file" id="pick" hidden multiple accept=".mp4,video/mp4">
+<section id="drop" role="button" tabindex="0"><em>＋</em><b>Drop your clips here</b><p>Up to 8 MP4 files · 200 MB total</p></section>
+<div class="labels" hidden><div>Original file</div><div>Scene note</div><div>New filename</div></div>
+<section id="list"></section>
+<footer><div id="state">Videos stay in this browser.<div id="notice">Only your notes are sent for naming. Each request uses GMI credits.</div></div>
+<input type="search" id="filter" aria-label="Search copies" placeholder="Search copies" hidden>
+<button id="go" hidden>Suggest names　↗</button><button id="save" hidden>Download copies　↓</button></footer>
+</main>
+<script>
+const $=q=>document.querySelector(q),add=$('#add'),pick=$('#pick'),drop=$('#drop'),list=$('#list'),go=$('#go'),save=$('#save'),search=$('#filter'),state=$('#state')
+let rows=[],busy=false
+function note(t){state.textContent=t}
+function update(){go.disabled=busy||rows.some(r=>!r.note.value.trim());save.hidden=true;go.hidden=false;search.hidden=true;search.value='';rows.forEach(r=>{r.el.hidden=false;r.output.value='';r.output.readOnly=true})}
+function load(files){
+ if(busy||!files.length)return
+ if(files.length>8||files.some(f=>!f.size||!f.name.toLowerCase().endsWith('.mp4'))||files.reduce((s,f)=>s+f.size,0)>200000000)return note('Choose up to eight MP4 files under 200 MB total.')
+ rows.forEach(r=>URL.revokeObjectURL(r.url));list.replaceChildren()
+ rows=files.map((file,i)=>{
+ const el=document.createElement('div');el.className='row'
+ el.innerHTML='<div class="src"><video muted playsinline></video><span></span></div><input maxlength="120" placeholder="What happens in this shot?"><input class="new" readonly placeholder="Waiting for a name">'
+ const video=el.querySelector('video'),url=URL.createObjectURL(file)
+ video.onloadedmetadata=()=>video.currentTime=Math.min(.59,video.duration/2)
+ video.onclick=()=>video.paused?video.play():video.pause()
+ video.src=url;el.querySelector('span').textContent=file.name
+ const [field,output]=el.querySelectorAll('input')
+ field.setAttribute('aria-label','Note '+(i+1));output.setAttribute('aria-label','Name '+(i+1))
+ field.oninput=()=>{update();note('Only notes go to GMI Cloud. API usage costs credits.')};list.append(el);return {file,note:field,output,el,url}
+ })
+ $('#lead').textContent='Write one note per clip. You can edit the names before saving.'
+ drop.hidden=true;$('.labels').hidden=false;add.textContent='Choose other clips';note('Only notes go to GMI Cloud. API usage costs credits.');update()
+}
+add.onclick=drop.onclick=()=>pick.click();drop.onkeydown=e=>{if(e.key==='Enter')pick.click()}
+pick.onchange=()=>{load([...pick.files]);pick.value=''}
+document.ondragover=e=>{e.preventDefault();document.body.classList.add('drag')}
+document.ondragleave=()=>document.body.classList.remove('drag')
+document.ondrop=e=>{e.preventDefault();document.body.classList.remove('drag');load([...e.dataTransfer.files])}
+go.onclick=async()=>{
+ if(busy)return
+ busy=true;go.disabled=add.disabled=true;rows.forEach(r=>r.note.readOnly=true)
+ go.textContent='Naming clips…';note('Goose is asking DeepSeek on GMI Cloud…')
+ try{
+ const res=await fetch('/names',{method:'POST',headers:{'Content-Type':'application/json','X-Clip-Key':'__TOKEN__'},body:JSON.stringify(rows.map(r=>r.note.value.trim()))})
+ if(!res.ok)throw Error()
+ const names=await res.json()
+ rows.forEach((r,i)=>{r.output.readOnly=false;r.output.value=names[i]+'.mp4'})
+ note('Review the names. Your originals stay untouched.');go.hidden=true;save.hidden=false
+ }catch{note('Check Goose, API access and scene notes. No files changed.')}
+ finally{busy=false;go.disabled=add.disabled=false;rows.forEach(r=>r.note.readOnly=false);go.textContent='Suggest names　↗'}
+}
+// Store MP4 bytes directly in a ZIP. Nothing is uploaded.
+function le(v,n=4){return Array.from({length:n},(_,i)=>(v>>>(8*i))&255)}
+const crcTable=Array.from({length:256},(_,c)=>{for(let i=0;i<8;i++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c})
+async function archive(files){
+ const data=[],directory=[];let offset=0,len=0
+ for(const [file,name] of files){
+ const bytes=new Uint8Array(await file.arrayBuffer()),n=new TextEncoder().encode(name);let crc=-1
+ for(const b of bytes)crc=(crc>>>8)^crcTable[(crc^b)&255]
+ const block=[20,0,0,0,0,0,0,0,33,0,...le(~crc),...le(bytes.length),...le(bytes.length),...le(n.length,2),0,0]
+ const header=new Uint8Array([80,75,3,4,...block,...n])
+ const record=new Uint8Array([80,75,1,2,20,0,...block,...Array(10).fill(0),...le(offset),...n])
+ data.push(header,bytes);directory.push(record);offset+=header.length+bytes.length;len+=record.length
+ }
+ return new Blob([...data,...directory,new Uint8Array([80,75,5,6,0,0,0,0,...le(files.length,2),...le(files.length,2),...le(len),...le(offset),0,0])],{type:'application/zip'})
+}
+save.onclick=async()=>{
+ const files=rows.map(r=>[r.file,r.output.value.trim()])
+ if(files.some(([,s])=>!(/^[a-z0-9][a-z0-9_-]{0,69}\.mp4$/i.test(s))||/^(con|prn|aux|nul|com\d|lpt\d)\./i.test(s))||new Set(files.map(x=>x[1].toLowerCase())).size!==files.length)return note('Use unique MP4 names with letters, digits, hyphens or underscores.')
+ busy=true;add.disabled=save.disabled=true
+ try{
+ const a=document.createElement('a');a.href=URL.createObjectURL(await archive(files));a.download='cutroom-clips.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ note(files.length+' copies in cutroom-clips.zip');search.hidden=false
+ }catch{note('Could not read the clips. Please select them again.')}
+ finally{busy=false;add.disabled=save.disabled=false}
+}
+search.oninput=()=>rows.forEach(r=>r.el.hidden=!r.output.value.toLowerCase().includes(search.value.toLowerCase()))
+</script></html>
